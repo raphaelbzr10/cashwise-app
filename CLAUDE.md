@@ -7,7 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run dev` — start the dev server (http://localhost:3000)
 - `npm run build` / `npm start` — production build / serve
 - `npm run lint` — ESLint (flat config in `eslint.config.mjs`)
-- No test runner is configured yet.
+- `npm test` — Vitest, single run (`npm run test:watch` to watch). One file: `npx vitest run lib/money.test.ts`
+- `npm run db:generate` — create a Drizzle migration from `db/schema.ts` into `drizzle/` (commit these files)
+- `npm run db:migrate` — apply migrations to the database in `DATABASE_URL` (set it in `.env.local`, see `.env.example`; needs a local Postgres)
 
 ## Next.js version warning
 
@@ -19,6 +21,8 @@ Early-stage Next.js App Router project (Tailwind CSS 4 via `@tailwindcss/turbopa
 
 - `app/page.tsx`, `app/layout.tsx` — still the Create Next App scaffold.
 - `app/api/<name>/route.ts` — Route Handlers, which are the backend. Currently `health` (GET) and `echo` (POST, validates `name` string and `amount` finite number).
+
+Transactions feature: `db/schema.ts` (Drizzle, Postgres) → `lib/transactions/repository.ts` (only place that touches the DB) → `lib/transactions/validation.ts` (pure validators) → handlers in `app/api/transactions` (`route.ts`, `[id]/route.ts`) → UI in `app/transactions`. Handler tests mock the repository; no test hits a real database. `next.config.ts` enables `cacheComponents`, so pages reading the DB must call `connection()` inside a `<Suspense>` boundary (see `app/transactions/page.tsx`) and `dynamic = "force-dynamic"` is not available.
 
 Route handler pattern (see `app/api/echo/route.ts`): parse the body as `unknown`, validate manually step by step (no validation library), return `Response.json` with an explicit status, and build the response field by field rather than echoing the request body.
 
